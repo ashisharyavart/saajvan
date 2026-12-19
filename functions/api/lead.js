@@ -16,9 +16,11 @@ const ALLOWED_INQUIRIES = [
   'Something Else'
 ];
 
-// Duplicate SMS prevention memory cache (per isolate)
+// Duplicate notification prevention memory caches (per isolate)
 const recentSmsSubmissions = new Map();
+const recentOpenWaSubmissions = new Map();
 const SMS_DEDUP_WINDOW_MS = 60 * 1000; // 60 seconds
+const OPENWA_DEDUP_WINDOW_MS = 60 * 1000; // 60 seconds
 
 function cleanAscii(str) {
   if (!str) return '';
@@ -136,6 +138,82 @@ async function sendFast2Sms({ apiKey, numbers, message }) {
   };
 }
 
+function formatOpenWaChatId(rawRecipient) {
+  const trimmed = (rawRecipient || '').toString().trim();
+  if (!trimmed) return '';
+  if (trimmed.endsWith('@c.us') || trimmed.endsWith('@g.us')) {
+    return trimmed;
+  }
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `${normalized}@c.us`;
+}
+
+function buildOpenWaLeadMessage({ name, phone, service, dateStr }) {
+  return (
+    `🏠 *New 3D Design Session Booking*\n\n` +
+    `👤 *Name:* ${name}\n` +
+    `📱 *Phone:* +91 ${phone}\n` +
+    `🎯 *Interested In:* ${service}\n` +
+    `🕐 *Time:* ${dateStr}`
+  );
+}
+
+async function sendOpenWaText({ baseUrl, apiKey, sessionId, recipientNumber, text }) {
+  if (!baseUrl || !apiKey || !sessionId || !recipientNumber) {
+    console.warn('[OpenWA] Missing OPENWA_BASE_URL, OPENWA_API_KEY, OPENWA_SESSION_ID, or OPENWA_RECIPIENT_NUMBER.');
+    return { skipped: true, reason: 'Missing credentials or configuration' };
+  }
+
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  const endpoint = `${normalizedBaseUrl}/api/sessions/${encodeURIComponent(sessionId)}/messages/send-text`;
+
+  const recipients = recipientNumber
+    .split(',')
+    .map(formatOpenWaChatId)
+    .filter(Boolean);
+
+  if (recipients.length === 0) {
+    console.warn('[OpenWA] No valid recipient numbers found in OPENWA_RECIPIENT_NUMBER.');
+    return { skipped: true, reason: 'No valid recipient numbers' };
+  }
+
+  const results = [];
+  for (const chatId of recipients) {
+    try {
+      console.log(`[OpenWA] Dispatching WhatsApp notification to ${chatId}`);
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': apiKey
+        },
+        body: JSON.stringify({
+          chatId,
+          text
+        })
+      });
+
+      const responseText = await res.text();
+      let responseJson;
+      try {
+        responseJson = JSON.parse(responseText);
+      } catch {
+        responseJson = { raw: responseText };
+      }
+
+      console.log(`[OpenWA -> ${chatId}] HTTP Status: ${res.status}, Response:`, JSON.stringify(responseJson));
+      results.push({ chatId, ok: res.ok, status: res.status, data: responseJson });
+    } catch (err) {
+      console.error(`[OpenWA -> ${chatId}] Request failed:`, err);
+      results.push({ chatId, ok: false, error: err?.message || String(err) });
+    }
+  }
+
+  return results;
+}
+
 export async function onRequestOptions() {
   return new Response(null, {
     status: 204,
@@ -230,118 +308,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 5. WhatsApp Notification via Zaptilo.ai (Supports single or multiple comma-separated numbers)
-    const zaptiloToken = env?.ZAPTILO_API_TOKEN;
-    const notifyToRaw = env?.WHATSAPP_NOTIFY_TO; // e.g. "916263952434,919582300708"
-
-    if (zaptiloToken && notifyToRaw) {
-      try {
-        const dateStr = new Date(created_at).toLocaleString('en-IN', {
-          timeZone: 'Asia/Kolkata',
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        });
-
-        const whatsappMessage =
-          `🏠 *New 3D Design Session Booking*\n\n` +
-          `👤 *Name:* ${name}\n` +
-          `📱 *Phone:* +91 ${phone}\n` +
-          `🎯 *Interested In:* ${inquiry_type}\n` +
-          `🕐 *Date:* ${dateStr}\n\n` +
-          `Tap to call: +91 ${phone}`;
-
-        // Parse comma-separated phone numbers
-        const recipientNumbers = notifyToRaw
-          .split(',')
-          .map(num => num.replace(/\D/g, '').trim())
-          .filter(num => num.length >= 10);
-
-        for (const targetNum of recipientNumbers) {
-          try {
-            const zapRes = await fetch('https://web.zaptilo.ai/api/send', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${zaptiloToken}`
-              },
-              body: JSON.stringify({
-                phone: targetNum,
-                message: whatsappMessage
-              })
-            });
-            const zapBody = await zapRes.text();
-            console.log(`[Zaptilo -> ${targetNum}] status=${zapRes.status} body=${zapBody}`);
-          } catch (singleErr) {
-            console.error(`Error sending Zaptilo alert to ${targetNum}:`, singleErr);
-          }
-        }
-      } catch (waErr) {
-        console.error('Zaptilo WhatsApp notification error:', waErr);
-      }
-    }
-
-    // 5.1 Meta Official WhatsApp Cloud API (Parallel integration)
-    const metaToken = env?.META_ACCESS_TOKEN;
-    const metaPhoneId = env?.META_PHONE_NUMBER_ID;
-
-    if (metaToken && metaPhoneId && notifyToRaw) {
-      try {
-        const dateStr = new Date(created_at).toLocaleString('en-IN', {
-          timeZone: 'Asia/Kolkata',
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        });
-
-        const whatsappMessage =
-          `🏠 *New 3D Design Session Booking*\n\n` +
-          `👤 *Name:* ${name}\n` +
-          `📱 *Phone:* +91 ${phone}\n` +
-          `🎯 *Interested In:* ${inquiry_type}\n` +
-          `🕐 *Date:* ${dateStr}\n\n` +
-          `Tap to call: +91 ${phone}`;
-
-        const recipientNumbers = notifyToRaw
-          .split(',')
-          .map(num => num.replace(/\D/g, '').trim())
-          .filter(num => num.length >= 10);
-
-        for (const targetNum of recipientNumbers) {
-          try {
-            const metaRes = await fetch(`https://graph.facebook.com/v20.0/${metaPhoneId}/messages`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${metaToken}`
-              },
-              body: JSON.stringify({
-                messaging_product: 'whatsapp',
-                recipient_type: 'individual',
-                to: targetNum,
-                type: 'text',
-                text: {
-                  preview_url: false,
-                  body: whatsappMessage
-                }
-              })
-            });
-            const metaBody = await metaRes.text();
-            console.log(`[Meta WhatsApp -> ${targetNum}] status=${metaRes.status} body=${metaBody}`);
-          } catch (singleMetaErr) {
-            console.error(`Error sending Meta WhatsApp alert to ${targetNum}:`, singleMetaErr);
-          }
-        }
-      } catch (metaErr) {
-        console.error('Meta WhatsApp notification error:', metaErr);
-      }
-    }
-
-    // 5.2 Fast2SMS Quick SMS Notification
+    // 5. Fast2SMS Quick SMS Notification
     const fast2smsApiKey = env?.FAST2SMS_API_KEY;
     const clientPhoneNumber = env?.CLIENT_PHONE_NUMBER;
 
@@ -399,7 +366,69 @@ export async function onRequestPost(context) {
       if (!clientPhoneNumber) console.warn('[Fast2SMS] CLIENT_PHONE_NUMBER environment variable is not configured.');
     }
 
-    // 6. Return Success Response
+    // 6. OpenWA WhatsApp Notification
+    const openwaBaseUrl = env?.OPENWA_BASE_URL;
+    const openwaApiKey = env?.OPENWA_API_KEY;
+    const openwaSessionId = env?.OPENWA_SESSION_ID;
+    const openwaRecipient = env?.OPENWA_RECIPIENT_NUMBER;
+
+    if (openwaBaseUrl && openwaApiKey && openwaSessionId && openwaRecipient) {
+      try {
+        const now = Date.now();
+        const lastSent = recentOpenWaSubmissions.get(phone);
+        let isDuplicate = lastSent && (now - lastSent < OPENWA_DEDUP_WINDOW_MS);
+
+        if (!isDuplicate && env?.LEADS_KV) {
+          try {
+            const kvDedup = await env.LEADS_KV.get(`openwa_dedup_${phone}`);
+            if (kvDedup) {
+              isDuplicate = true;
+            }
+          } catch (kvReadErr) {
+            console.warn('[OpenWA] KV dedup read error:', kvReadErr);
+          }
+        }
+
+        if (isDuplicate) {
+          console.log(`[OpenWA] Duplicate lead submission detected for phone ${phone} within 60s. Skipping WhatsApp notification.`);
+        } else {
+          recentOpenWaSubmissions.set(phone, now);
+          if (env?.LEADS_KV) {
+            try {
+              await env.LEADS_KV.put(`openwa_dedup_${phone}`, '1', { expirationTtl: 60 });
+            } catch (kvErr) {
+              console.warn('[OpenWA] KV dedup put error:', kvErr);
+            }
+          }
+
+          const dateFormatted = formatIstDate(created_at);
+          const waText = buildOpenWaLeadMessage({
+            name,
+            phone,
+            service: inquiry_type,
+            dateStr: dateFormatted
+          });
+
+          await sendOpenWaText({
+            baseUrl: openwaBaseUrl,
+            apiKey: openwaApiKey,
+            sessionId: openwaSessionId,
+            recipientNumber: openwaRecipient,
+            text: waText
+          });
+        }
+      } catch (openwaErr) {
+        // Never fail the user lead submission if OpenWA fails
+        console.error('[OpenWA Notification Error]:', openwaErr);
+      }
+    } else {
+      if (!openwaBaseUrl) console.warn('[OpenWA] OPENWA_BASE_URL environment variable is not configured.');
+      if (!openwaApiKey) console.warn('[OpenWA] OPENWA_API_KEY environment variable is not configured.');
+      if (!openwaSessionId) console.warn('[OpenWA] OPENWA_SESSION_ID environment variable is not configured.');
+      if (!openwaRecipient) console.warn('[OpenWA] OPENWA_RECIPIENT_NUMBER environment variable is not configured.');
+    }
+
+    // 7. Return Success Response
     return new Response(
       JSON.stringify({
         success: true,

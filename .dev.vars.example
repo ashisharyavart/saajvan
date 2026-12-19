@@ -7,3 +7,9 @@ FAST2SMS_API_KEY=your_fast2sms_api_key_here
 # Client / Business owner phone number to receive lead SMS notifications
 # Format: 10-digit Indian mobile number (e.g. 9876543210)
 CLIENT_PHONE_NUMBER=9876543210
+
+# OpenWA WhatsApp Notification Configuration
+OPENWA_BASE_URL=https://openwa.sitesketch.online
+OPENWA_API_KEY=your_openwa_api_key_here
+OPENWA_SESSION_ID=your_openwa_session_uuid_here
+OPENWA_RECIPIENT_NUMBER=916263952434
