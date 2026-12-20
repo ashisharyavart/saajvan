@@ -152,7 +152,7 @@ function formatOpenWaChatId(rawRecipient) {
 
 function buildOpenWaLeadMessage({ name, phone, service, dateStr }) {
   return (
-    `🏠 *New 3D Design Session Booking*\n\n` +
+    `🏠 *You got a new client enquiry*\n\n` +
     `👤 *Name:* ${name}\n` +
     `📱 *Phone:* +91 ${phone}\n` +
     `🎯 *Interested In:* ${service}\n` +
