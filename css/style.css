@@ -688,7 +688,9 @@ section{position:relative;}
   .hero-video{
     object-position: center center;
   }
-  .site-header{padding:14px 20px;}
+  .site-header{padding:0;}
+  .header-inner{padding:10px 16px; gap:16px;}
+  .logo-img{height:38px;}
   .main-nav{
     position:absolute; top:100%; left:0; right:0;
     background:rgba(247, 244, 238, 0.98);
