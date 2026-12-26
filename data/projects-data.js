@@ -9,7 +9,16 @@
     {
       folder: "cleo county -Noida",
       category: "Residential",
+      location: "Noida, NCR",
       shortDesc: "Luxury contemporary residential design featuring bespoke millwork, curated lighting, and warm architectural textures.",
+      narrative: "Conceived as a serene residential sanctuary, this Cleo County residence balances sculptural marble veining with fluted walnut panelling and layered indirect illumination—guiding movement effortlessly from an intimate foyer to sunlit living volumes.",
+      quote: "True luxury lives in the quiet dialogue between natural stone, warm timber joinery, and unhurried afternoon light.",
+      materials: [
+        { label: "Italian Statuario", swatch: "#E5DFD5" },
+        { label: "Fluted Walnut", swatch: "#6F4E37" },
+        { label: "Brushed Brass", swatch: "#B4854F" }
+      ],
+      orientations: {"coverhall":"portrait","coverhall2":"landscape","coverhall3":"landscape","coverhall4":"portrait","coverhall5":"portrait","YKS--32":"landscape","YKS--34":"portrait","YKS--35":"portrait","YKS--36":"portrait","YKS--40":"portrait","YKS--41":"portrait","YKS--44":"portrait","YKS--52":"portrait","YKS--53":"landscape","YKS--54":"landscape","YKS--55":"portrait","YKS--57":"portrait","YKS--58":"portrait","YKS--61":"portrait","YKS--63":"portrait","YKS--64":"portrait","YKS--65":"portrait","YKS--66":"portrait","YKS--67":"portrait"},
       files: [
         "coverhall.jpg",
         "coverhall2.jpg",
@@ -40,7 +49,16 @@
     {
       folder: "Deluxe Bedroom",
       category: "Residential",
+      location: "Private Suite",
       shortDesc: "An intimate master suite blending custom upholstered wall elements, ambient perimeter illumination, and rich wood tones.",
+      narrative: "Designed for stillness and tactile comfort, the Deluxe Bedroom pairs custom suede-upholstered headboard panelling with smoked teak millwork and soft 2700K perimeter cove lighting—turning architectural volume into an intimate private retreat.",
+      quote: "Light grazes the smoked teak and soft bouclé, turning architectural volume into quiet sanctuary.",
+      materials: [
+        { label: "Smoked Teak", swatch: "#7A553A" },
+        { label: "Bouclé & Suede", swatch: "#D8CEBE" },
+        { label: "Warm Cove 2700K", swatch: "#C89B62" }
+      ],
+      orientations: {"coverbedroom":"landscape","coverbedroom2":"portrait","coverbedroom3":"portrait","YKS--11":"landscape","YKS--14":"landscape","YKS--17":"portrait","YKS--2":"portrait","YKS--20":"portrait","YKS--25":"portrait","YKS--26":"portrait","YKS--29":"portrait","YKS--4":"portrait","YKS--5":"portrait","YKS--6":"landscape","YKS--9":"portrait","YKS-":"portrait"},
       files: [
         "coverbedroom.jpg",
         "coverbedroom2.jpg",
@@ -63,7 +81,16 @@
     {
       folder: "Dwarka IDFL office",
       category: "Commercial",
+      location: "Dwarka, New Delhi",
       shortDesc: "Modern corporate office space designed for agile collaboration, seamless client presentation, and high-performance workflow.",
+      narrative: "An energetic yet composed corporate environment engineered for IDFL in Dwarka. Acoustic glass partitions, herringbone timber-toned flooring, and dedicated breakout lounges establish clarity across focused workspaces and client boardrooms.",
+      quote: "Spatial clarity sharpens focus—where collaborative openness meets quiet executive poise.",
+      materials: [
+        { label: "Acoustic Glass", swatch: "#C9D0CE" },
+        { label: "Herringbone Oak", swatch: "#9A7D60" },
+        { label: "Matte Charcoal", swatch: "#2C2926" }
+      ],
+      orientations: {"20260611_232345":"landscape","20260611_233922":"landscape","cover":"landscape","cover2":"landscape"},
       files: [
         "cover.jpg",
         "cover2.jpg",
@@ -97,7 +124,16 @@
     {
       folder: "Omaxe noida",
       category: "Commercial",
+      location: "Noida, NCR",
       shortDesc: "Sophisticated interior architecture harmonizing sleek architectural forms, custom materials, and refined modern aesthetics.",
+      narrative: "A refined commercial statement in Omaxe Noida where crisp architectural geometry, custom cabinetry, and warm metallic accents create an inviting, high-trust atmosphere for visitors and teams alike.",
+      quote: "Proportion and restraint give commercial interiors the enduring presence of fine residential craft.",
+      materials: [
+        { label: "Veneered Timber", swatch: "#845E3E" },
+        { label: "Travertine Stone", swatch: "#DDD3C2" },
+        { label: "Patinated Bronze", swatch: "#8C5E36" }
+      ],
+      orientations: {"cover":"portrait","cover0":"portrait","cover11":"portrait","IMG-20220930-WA0000":"portrait","IMG-20220930-WA0001":"portrait","IMG-20220930-WA0003":"portrait","IMG-20220930-WA0005":"portrait","IMG-20220930-WA0007":"portrait","jeeKj3nsgIF_hVMlr3Ucv18zalD0-vEAFNfqrNNPQ8Q=_plaintext_638134479970797931":"portrait","JN8BoVpwE2XLuLCPomYh18sn1dbioCXC3SD83hT-Hnw=_plaintext_638134479970797931":"portrait","SHq1GxyXc1p70E_ynDLrFtf6loUayjNwk8ex3wAqHUo=_plaintext_638134479970797931":"portrait","VID-20220930-WA0009":"portrait"},
       files: [
         "cover.jpg",
         "cover0.jpg",
@@ -214,6 +250,9 @@
       const base = filename.replace(/\.(jpg|jpeg|png|mp4|webm|mov|m4v)$/i, "");
       const isVid = isVideo(filename);
       const encodedFolder = encodeURIComponent(folder);
+      const orientation = isVid
+        ? "landscape"
+        : (raw.orientations && raw.orientations[base]) || "portrait";
       return {
         filename,
         url: `assets/projects/${encodedFolder}/${encodeURIComponent(filename)}`,
@@ -222,6 +261,7 @@
           ? `assets/projects/${encodedFolder}/${encodeURIComponent(filename)}`
           : `assets/projects/${encodedFolder}/${encodeURIComponent(base + "-viewer.webp")}`,
         type: isVid ? "video" : "image",
+        orientation,
         isCover: isCover(filename)
       };
     });
@@ -233,7 +273,11 @@
       slug,
       id: slug,    // alias
       category,
+      location: raw.location || "Delhi NCR",
       shortDesc,
+      narrative: raw.narrative || shortDesc,
+      quote: raw.quote || "",
+      materials: raw.materials || [],
       covers,
       media
     };
