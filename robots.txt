@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /saajvan-admin-6565.html
+Disallow: /api/
+
+Sitemap: https://saajvan.com/sitemap.xml
