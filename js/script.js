@@ -180,8 +180,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  /* ---------- 4. Transformation videos: play once when in view ---------- */
+  /* ---------- 4. Transformation videos: preload early & play once when in view ---------- */
   const transformVideos = document.querySelectorAll('.loop-video');
+
+  const preloadObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const vid = entry.target;
+      if (entry.isIntersecting) {
+        if (vid.preload !== 'auto') {
+          vid.preload = 'auto';
+          vid.load();
+        }
+        preloadObserver.unobserve(vid);
+      }
+    });
+  }, { rootMargin: '900px 0px' });
 
   const playOnceObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -193,9 +206,12 @@ document.addEventListener('DOMContentLoaded', () => {
         playOnceObserver.unobserve(vid);
       }
     });
-  }, { threshold: 0.35 });
+  }, { threshold: 0.25 });
 
-  transformVideos.forEach(vid => playOnceObserver.observe(vid));
+  transformVideos.forEach(vid => {
+    preloadObserver.observe(vid);
+    playOnceObserver.observe(vid);
+  });
 
   /* ---------- 5. Count-up animation for stats ---------- */
   const statNumbers = document.querySelectorAll('.stat-number');
