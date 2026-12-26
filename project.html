@@ -457,7 +457,7 @@
       </a>
 
       <a href="index.html#top" class="project-header-logo">
-        <img src="assets/images/logo.png" alt="Saajvan Design Studio">
+        <img src="assets/images/logo-240w.webp" srcset="assets/images/logo-240w.webp 240w, assets/images/logo-480w.webp 480w" sizes="140px" alt="Saajvan Design Studio" fetchpriority="high">
       </a>
     </div>
 
@@ -649,13 +649,13 @@
 
           if (item.type === 'video') {
             thumb.innerHTML = `
-              <video src="${item.url}#t=0.5" preload="metadata" muted playsinline></video>
+              <img src="${item.thumbUrl || ''}" alt="${project.name} video thumbnail ${idx + 1}" loading="lazy" decoding="async">
               <div class="project-thumb-play-badge">
                 <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               </div>
             `;
           } else {
-            thumb.innerHTML = `<img src="${item.url}" alt="${project.name} thumbnail ${idx + 1}" loading="lazy">`;
+            thumb.innerHTML = `<img src="${item.thumbUrl || item.url}" alt="${project.name} thumbnail ${idx + 1}" loading="lazy" decoding="async">`;
           }
 
           thumb.addEventListener('click', () => {
@@ -700,7 +700,7 @@
           }
 
           mainDisplayImg.style.display = 'block';
-          mainDisplayImg.src = item.url;
+          mainDisplayImg.src = item.viewerUrl || item.url;
           mainDisplayImg.alt = `${project.name} photo ${currentIndex + 1}`;
         }
 
@@ -717,11 +717,11 @@
           });
         }
 
-        // 4. Preload adjacent images immediately
+        // 4. Preload adjacent images immediately (lightweight WebP viewer size)
         const nextIdx = (currentIndex + 1) % totalCount;
         const prevIdx = (currentIndex - 1 + totalCount) % totalCount;
-        if (mediaList[nextIdx] && mediaList[nextIdx].type === 'image') preloadImage(mediaList[nextIdx].url);
-        if (mediaList[prevIdx] && mediaList[prevIdx].type === 'image') preloadImage(mediaList[prevIdx].url);
+        if (mediaList[nextIdx] && mediaList[nextIdx].type === 'image') preloadImage(mediaList[nextIdx].viewerUrl || mediaList[nextIdx].url);
+        if (mediaList[prevIdx] && mediaList[prevIdx].type === 'image') preloadImage(mediaList[prevIdx].viewerUrl || mediaList[prevIdx].url);
       }
 
       // Setup Controls & Listeners
@@ -776,9 +776,6 @@
       // Initialize
       renderThumbnailStrip();
       showMedia(0);
-
-      // Trigger asynchronous background preloading for all remaining images
-      setTimeout(preloadAllProjectImages, 150);
     })();
   </script>
 

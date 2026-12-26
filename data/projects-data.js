@@ -210,14 +210,21 @@
       };
     });
 
-    const media = allMediaFiles.map(filename => ({
-      filename,
-      url: `assets/projects/${encodeURIComponent(folder)}/${encodeURIComponent(
-        filename
-      )}`,
-      type: isVideo(filename) ? "video" : "image",
-      isCover: isCover(filename)
-    }));
+    const media = allMediaFiles.map(filename => {
+      const base = filename.replace(/\.(jpg|jpeg|png|mp4|webm|mov|m4v)$/i, "");
+      const isVid = isVideo(filename);
+      const encodedFolder = encodeURIComponent(folder);
+      return {
+        filename,
+        url: `assets/projects/${encodedFolder}/${encodeURIComponent(filename)}`,
+        thumbUrl: `assets/projects/${encodedFolder}/${encodeURIComponent(base + "-thumb.webp")}`,
+        viewerUrl: isVid
+          ? `assets/projects/${encodedFolder}/${encodeURIComponent(filename)}`
+          : `assets/projects/${encodedFolder}/${encodeURIComponent(base + "-viewer.webp")}`,
+        type: isVid ? "video" : "image",
+        isCover: isCover(filename)
+      };
+    });
 
     return {
       folder,
