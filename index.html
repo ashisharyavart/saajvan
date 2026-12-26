@@ -23,6 +23,8 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Poppins:wght@600;700;800&family=Sacramento&family=Lora:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="preload" as="image" href="assets/images/hero-poster.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/images/logo-240w.webp" fetchpriority="high">
   <!-- All firm-specific info (name, contact, location, team) lives in data/site-config.js -->
   <script src="data/site-config.js"></script>
   <script src="data/projects-data.js"></script>
@@ -39,7 +41,7 @@
     <div class="entrance-panel entrance-panel--left"></div>
     <div class="entrance-panel entrance-panel--right"></div>
     <div class="entrance-logo">
-      <img src="assets/images/logo.png" alt="" draggable="false">
+      <img src="assets/images/logo-240w.webp" srcset="assets/images/logo-240w.webp 240w, assets/images/logo-480w.webp 480w" sizes="180px" alt="" draggable="false" fetchpriority="high">
     </div>
   </div>
 
@@ -50,7 +52,7 @@
   <header class="site-header" id="top">
     <div class="header-inner">
       <a href="#top" class="logo">
-        <img src="assets/images/logo.png" alt="Saajvan Design Studio" class="logo-img" id="logoImg">
+        <img src="assets/images/logo-240w.webp" srcset="assets/images/logo-240w.webp 240w, assets/images/logo-480w.webp 480w" sizes="160px" alt="Saajvan Design Studio" class="logo-img" id="logoImg" fetchpriority="high">
       </a>
 
       <nav class="main-nav" id="mainNav">
@@ -91,12 +93,12 @@
   <section class="hero" id="hero">
     <div class="hero-pin" id="heroPin">
       <div class="hero-video-frame">
-        <video class="hero-video hero-video-desktop" autoplay muted playsinline preload="auto"
-          poster="assets/images/hero-poster.jpg">
+        <video class="hero-video hero-video-desktop" autoplay muted loop playsinline preload="auto"
+          poster="assets/images/hero-poster.webp">
           <source src="assets/videos/hero.mp4" type="video/mp4">
         </video>
-        <video class="hero-video hero-video-mobile" autoplay muted playsinline preload="auto"
-          poster="assets/images/hero-poster.jpg">
+        <video class="hero-video hero-video-mobile" autoplay muted loop playsinline preload="auto"
+          poster="assets/images/hero-poster.webp">
           <source src="assets/videos/hero.mp4" type="video/mp4">
         </video>
         <div class="hero-video-scrim"></div>
@@ -153,7 +155,7 @@
     <!-- Service 01: Space Planning & Layout -->
     <article class="service-row">
       <div class="service-media">
-        <video class="loop-video" muted playsinline preload="metadata" poster="assets/images/service-planning-poster.jpg">
+        <video class="loop-video" autoplay muted loop playsinline preload="metadata" poster="assets/images/service-planning-poster.webp">
           <source src="assets/videos/service-planning.mp4" type="video/mp4">
         </video>
       </div>
@@ -172,7 +174,7 @@
     <!-- Service 02: 3D Visualization -->
     <article class="service-row service-row-reverse">
       <div class="service-media">
-        <video class="loop-video" muted playsinline preload="metadata" poster="assets/images/service-3d-poster.jpg">
+        <video class="loop-video" autoplay muted loop playsinline preload="metadata" poster="assets/images/service-3d-poster.webp">
           <source src="assets/videos/service-3d.mp4" type="video/mp4">
         </video>
       </div>
@@ -191,8 +193,8 @@
     <!-- Service 03: Residential Interiors -->
     <article class="service-row service-row-full-left">
       <div class="service-media">
-        <video class="loop-video" muted playsinline preload="metadata"
-          poster="assets/images/service-residential-poster.jpg">
+        <video class="loop-video" autoplay muted loop playsinline preload="metadata"
+          poster="assets/images/service-residential-poster.webp">
           <source src="assets/videos/service-residential.mp4" type="video/mp4">
         </video>
       </div>
@@ -221,7 +223,7 @@
         <a href="#contact" class="text-link">Discuss a commercial fit-out →</a>
       </div>
       <div class="service-media">
-        <video class="loop-video" muted playsinline preload="metadata" poster="assets/images/service-commercial-poster.jpg">
+        <video class="loop-video" autoplay muted loop playsinline preload="metadata" poster="assets/images/service-commercial-poster.webp">
           <source src="assets/videos/service-commercial.mp4" type="video/mp4">
         </video>
       </div>
@@ -262,7 +264,7 @@
 
     <div class="about-us-row">
       <div class="about-us-photo">
-        <img src="assets/images/team-1.jpg" alt="Advitya Malhotra">
+        <img src="assets/images/team-1-480w.webp" srcset="assets/images/team-1-480w.webp 480w, assets/images/team-1-800w.webp 800w" sizes="(max-width: 768px) 90vw, 420px" alt="Advitya Malhotra" loading="lazy" decoding="async">
       </div>
       <div class="about-us-copy">
         <h3>Advitya Malhotra</h3>

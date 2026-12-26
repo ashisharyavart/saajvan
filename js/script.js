@@ -295,7 +295,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (cover.type === 'video') {
               mediaHtml += `<video src="${cover.url}" class="slide-img ${idx === 0 ? 'active' : ''}" muted playsinline loop autoplay preload="metadata"></video>`;
             } else {
-              mediaHtml += `<img src="${cover.url}" alt="${project.name} cover ${idx + 1}" class="slide-img ${idx === 0 ? 'active' : ''}" loading="lazy">`;
+              const imgSrc = cover.thumb480 || cover.url;
+              const srcsetAttr = cover.thumb480 && cover.thumb960
+                ? ` srcset="${cover.thumb480} 480w, ${cover.thumb960} 960w" sizes="(max-width: 768px) 94vw, 46vw"`
+                : '';
+              mediaHtml += `<img src="${imgSrc}"${srcsetAttr} alt="${project.name} cover ${idx + 1}" class="slide-img ${idx === 0 ? 'active' : ''}" loading="lazy" decoding="async">`;
             }
           });
         } else {

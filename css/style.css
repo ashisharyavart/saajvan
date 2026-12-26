@@ -119,6 +119,8 @@ section{position:relative;}
   object-fit:cover;
   display:block;
   background:var(--cream-alt);
+  pointer-events:none;
+  user-select:none;
 }
 
 /* reveal-on-scroll utility, toggled by script.js */

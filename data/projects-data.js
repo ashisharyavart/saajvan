@@ -188,13 +188,27 @@
     // Complete media for detail page (covers first, then remaining assets)
     const allMediaFiles = [...coverFiles, ...otherFiles];
 
-    const covers = effectiveCovers.map(filename => ({
-      filename,
-      url: `assets/projects/${encodeURIComponent(folder)}/${encodeURIComponent(
-        filename
-      )}`,
-      type: isVideo(filename) ? "video" : "image"
-    }));
+    const covers = effectiveCovers.map(filename => {
+      const base = filename.replace(/\.(jpg|jpeg|png)$/i, "");
+      const isImg = !isVideo(filename);
+      return {
+        filename,
+        url: `assets/projects/${encodeURIComponent(folder)}/${encodeURIComponent(
+          filename
+        )}`,
+        thumb480: isImg
+          ? `assets/projects/${encodeURIComponent(folder)}/${encodeURIComponent(
+              base + "-480w.webp"
+            )}`
+          : null,
+        thumb960: isImg
+          ? `assets/projects/${encodeURIComponent(folder)}/${encodeURIComponent(
+              base + "-960w.webp"
+            )}`
+          : null,
+        type: isVideo(filename) ? "video" : "image"
+      };
+    });
 
     const media = allMediaFiles.map(filename => ({
       filename,
