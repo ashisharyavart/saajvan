@@ -194,7 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
         preloadObserver.unobserve(vid);
       }
     });
-  }, { rootMargin: '900px 0px' });
+  }, { rootMargin: '500px 0px' });
 
   const playOnceObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -296,10 +296,19 @@ document.addEventListener('DOMContentLoaded', () => {
               mediaHtml += `<video src="${cover.url}" class="slide-img ${idx === 0 ? 'active' : ''}" muted playsinline loop autoplay preload="metadata"></video>`;
             } else {
               const imgSrc = cover.thumb480 || cover.url;
-              const srcsetAttr = cover.thumb480 && cover.thumb960
-                ? ` srcset="${cover.thumb480} 480w, ${cover.thumb960} 960w" sizes="(max-width: 768px) 94vw, 46vw"`
+              const imgSrcset = cover.thumb480 && cover.thumb960
+                ? `${cover.thumb480} 480w, ${cover.thumb960} 960w`
                 : '';
-              mediaHtml += `<img src="${imgSrc}"${srcsetAttr} alt="${project.name} cover ${idx + 1}" class="slide-img ${idx === 0 ? 'active' : ''}" loading="lazy" decoding="async">`;
+              const sizesVal = '(max-width: 768px) 94vw, 420px';
+              if (idx === 0) {
+                // Eagerly prioritize only the front cover image so cards render instantaneously
+                const srcsetAttr = imgSrcset ? ` srcset="${imgSrcset}" sizes="${sizesVal}"` : '';
+                mediaHtml += `<img src="${imgSrc}"${srcsetAttr} alt="${project.name} cover ${idx + 1}" class="slide-img active" decoding="async" fetchpriority="high">`;
+              } else {
+                // Defer secondary slideshow images until the slideshow advances
+                const dataSrcsetAttr = imgSrcset ? ` data-srcset="${imgSrcset}" data-sizes="${sizesVal}"` : '';
+                mediaHtml += `<img data-src="${imgSrc}"${dataSrcsetAttr} alt="${project.name} cover ${idx + 1}" class="slide-img" decoding="async">`;
+              }
             }
           });
         } else {
@@ -327,10 +336,31 @@ document.addEventListener('DOMContentLoaded', () => {
           const slideItems = card.querySelectorAll('.slide-img');
           let currentSlide = 0;
 
+          const hydrateSlide = (el) => {
+            if (!el || el.tagName !== 'IMG') return;
+            if (el.dataset.src && !el.getAttribute('src')) {
+              if (el.dataset.srcset) el.setAttribute('srcset', el.dataset.srcset);
+              if (el.dataset.sizes) el.setAttribute('sizes', el.dataset.sizes);
+              el.setAttribute('src', el.dataset.src);
+            }
+          };
+
+          // Pre-hydrate slide 1 only after the front cover finishes loading
+          if (slideItems[0] && slideItems[0].tagName === 'IMG') {
+            if (slideItems[0].complete) {
+              hydrateSlide(slideItems[1]);
+            } else {
+              slideItems[0].addEventListener('load', () => hydrateSlide(slideItems[1]), { once: true });
+            }
+          }
+
           const intervalId = setInterval(() => {
             if (slideItems.length > 1) {
+              const nextSlide = (currentSlide + 1) % slideItems.length;
+              hydrateSlide(slideItems[nextSlide]);
+              hydrateSlide(slideItems[(nextSlide + 1) % slideItems.length]);
               slideItems[currentSlide].classList.remove('active');
-              currentSlide = (currentSlide + 1) % slideItems.length;
+              currentSlide = nextSlide;
               slideItems[currentSlide].classList.add('active');
             }
           }, 4000);
@@ -456,8 +486,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Visitor navigated after closing Popup #2 -> Wait 60 seconds for Popup #3
         timerId = setTimeout(() => openModal(false), 60000);
       } else if (currentCloseCount === 0) {
-        // First visit -> Wait 20 seconds for Popup #1
-        timerId = setTimeout(() => openModal(false), 20000);
+        // First visit -> Wait 40 seconds for Popup #1
+        timerId = setTimeout(() => openModal(false), 40000);
       }
     }
 
